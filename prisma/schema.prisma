@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+enum TaskStatus { QUEUED PLANNING RUNNING WAITING_APPROVAL COMPLETED FAILED CANCELLED }
+enum StepStatus { PENDING RUNNING COMPLETED FAILED SKIPPED }
+enum ApprovalStatus { PENDING APPROVED REJECTED EXPIRED }
+model User {
+  id String @id @default(cuid())
+  email String @unique
+  passwordHash String
+  createdAt DateTime @default(now())
+  tasks Task[]
+  sessions BrowserSession[]
+  workflows Workflow[]
+}
+model Task {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId], references:[id])
+  instruction String
+  status TaskStatus @default(QUEUED)
+  plan Json?
+  result Json?
+  error String?
+  startedAt DateTime?
+  finishedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  steps TaskStep[]
+  approvals Approval[]
+  logs ExecutionLog[]
+  session BrowserSession?
+  @@index([userId, createdAt])
+}
+model TaskStep {
+  id String @id @default(cuid())
+  taskId String
+  task Task @relation(fields:[taskId], references:[id], onDelete:Cascade)
+  order Int
+  description String
+  action String
+  input Json?
+  output Json?
+  status StepStatus @default(PENDING)
+  error String?
+  startedAt DateTime?
+  finishedAt DateTime?
+  @@unique([taskId, order])
+}
+model BrowserSession {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId], references:[id])
+  taskId String? @unique
+  task Task? @relation(fields:[taskId], references:[id])
+  status String @default("created")
+  currentUrl String?
+  createdAt DateTime @default(now())
+  closedAt DateTime?
+}
+model Approval {
+  id String @id @default(cuid())
+  taskId String
+  task Task @relation(fields:[taskId], references:[id], onDelete:Cascade)
+  action String
+  description String
+  payload Json?
+  status ApprovalStatus @default(PENDING)
+  decidedAt DateTime?
+  decidedBy String?
+  createdAt DateTime @default(now())
+}
+model ExecutionLog {
+  id String @id @default(cuid())
+  taskId String
+  task Task @relation(fields:[taskId], references:[id], onDelete:Cascade)
+  level String @default("info")
+  event String
+  message String
+  metadata Json?
+  createdAt DateTime @default(now())
+  @@index([taskId, createdAt])
+}
+model Workflow {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId], references:[id])
+  name String
+  description String?
+  instructionTemplate String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model ExtractedData {
+  id String @id @default(cuid())
+  taskId String
+  sourceUrl String
+  data Json
+  createdAt DateTime @default(now())
+}

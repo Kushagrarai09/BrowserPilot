@@ -1,0 +1,18 @@
+{
+  "name": "@browserpilot/worker",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "tsx watch src/worker.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.7.0",
+    "bullmq": "^5.41.9",
+    "dotenv": "^16.4.7",
+    "ioredis": "^5.4.2",
+    "openai": "^4.86.1",
+    "playwright": "^1.51.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3"
+  }
+}
